@@ -1,0 +1,422 @@
+add suitable, appropriate<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:oauth2-provider="http://www.mulesoft.org/schema/mule/oauth2-provider" xmlns:snowflake="http://www.mulesoft.org/schema/mule/snowflake" xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd 
+http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/snowflake http://www.mulesoft.org/schema/mule/snowflake/current/mule-snowflake.xsd
+http://www.mulesoft.org/schema/mule/oauth2-provider http://www.mulesoft.org/schema/mule/oauth2-provider/current/mule-oauth2-provider.xsd">
+    <apikit:config name="mc-customeraggregation-api-config" api="resource::06b0981d-b308-4772-a279-93ab4766f656:mc-productcatalog-api:1.0.0:raml:zip:mc-customeraggregation-api.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+	<flow name="mc-customeraggregation-api-main">
+        <http:listener config-ref="HTTP_Listener_config" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="mc-customeraggregation-api-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:BAD_REQUEST">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="mc-customeraggregation-api-console">
+        <http:listener config-ref="HTTP_Listener_config" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="mc-customeraggregation-api-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <oauth2-provider:config name="OAuth2_Provider_Config" doc:name="OAuth2 Provider Config" doc:id="b4b05001-2659-4fb3-aed9-d8fb31cda429" listenerConfig="HTTP_Listener_config" clientStore="Object_store" supportedGrantTypes="CLIENT_CREDENTIALS"/>
+	<os:config name="ObjectStore_Config" doc:name="ObjectStore Config" doc:id="6791b829-2597-460c-bd6a-5603bf25a8fb" >
+		<os:connection >
+			<reconnection >
+				<reconnect />
+			</reconnection>
+		</os:connection>
+	</os:config>
+	<os:object-store name="Object_store" doc:name="Object store" doc:id="5706b765-99c7-4448-8b73-014200d60fb7" entryTtl="4" entryTtlUnit="HOURS" expirationIntervalUnit="HOURS" config-ref="ObjectStore_Config" />
+	<flow name="oauth-configurationFlow" doc:id="27aff835-a451-42e2-90ef-666cac3a2ff6" >
+		<http:listener doc:name="Listener" doc:id="e5cd17a2-1924-44b4-8523-9ff932badde9" config-ref="HTTP_Listener_config" path="/oauth"/>
+		<logger level="INFO" doc:name="Logger" doc:id="cfd9a479-9be0-4c35-941b-1fa049918f1b" message="Started"/>
+		<oauth2-provider:create-client doc:name="Create client" doc:id="18334943-95d3-43e2-815e-0672efc10bfe" config-ref="OAuth2_Provider_Config" clientId="#[attributes.headers.client_id]" type="CONFIDENTIAL" secret="#[attributes.headers.client_secret]" clientName="#[attributes.headers.client_name]" description='#[""]' principal='#[""]' redirectUris='#[["xyz.in"]]' authorizedGrantTypes='#[["CLIENT_CREDENTIALS"]]'/>
+	</flow>
+	<flow name="oauth-configurationFlow1" doc:id="10980075-98d8-4c2b-99e9-6bd6d920ecee" >
+		<http:listener doc:name="Listener" doc:id="2b5d46e9-a314-4395-a226-831ff22a7636" config-ref="HTTP_Listener_config" path="/validate"/>
+		<logger level="INFO" doc:name="Logger" doc:id="dd803407-e768-4b4b-94ad-e31cc7c68a25" />
+		<oauth2-provider:validate-token doc:name="Validate token" doc:id="019aba1c-00ae-4183-8209-6aba31bf9efb" config-ref="OAuth2_Provider_Config"/>
+		<ee:transform doc:name="Transform Message" doc:id="eb216c5a-1b77-4d56-9556-bc0363f8a137" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="fc551897-de23-4f38-9a8d-0d77a60f78a8" />
+	</flow>
+    <flow name="get:\customer\(customerId):mc-customeraggregation-api-config">
+
+    <!-- Log Customer Id -->
+    <logger level="INFO"
+            doc:name="Customer Id"
+            message="Customer Id : #[attributes.uriParams.customerId]" />
+
+    <scatter-gather doc:name="Scatter-Gather">
+
+        <route>
+
+            <try>
+
+                <salesforce:query
+                        config-ref="Salesforce_Config"
+                        doc:name="Get Customer">
+
+                    <salesforce:salesforce-query><![CDATA[SELECT Name, CustomerId__c, Id
+FROM Customer
+WHERE CustomerId__c = ':customerId']]></salesforce:salesforce-query>
+						<salesforce:parameters ><![CDATA[#[{
+	customerId: attributes.uriParams.customerId
+}]]]></salesforce:parameters>
+
+                </salesforce:query>
+					<logger
+                        level="INFO"
+                        message="Salesforce records found: #[sizeOf(payload)]"/>
+
+                <ee:transform doc:name="Customer Response">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[
+%dw 2.0
+output application/json
+---
+payload
+                        ]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+
+                <error-handler>
+
+                    <on-error-continue type="ANY">
+
+                        <ee:transform>
+                            <ee:message>
+                                <ee:set-payload><![CDATA[
+%dw 2.0
+output application/json
+---
+{
+    success: false,
+    source: "Salesforce",
+    error: error.description
+}
+                                ]]></ee:set-payload>
+                            </ee:message>
+                        </ee:transform>
+
+                    </on-error-continue>
+
+                </error-handler>
+
+            </try>
+
+        </route>
+
+        <route>
+
+            <try>
+
+                <db:select
+                        config-ref="Database_Config"
+                        doc:name="Get Orders">
+
+                    <db:sql><![CDATA[
+SELECT *
+FROM orders
+WHERE custId = :customerId
+                    ]]></db:sql>
+
+                    <db:input-parameters><![CDATA[
+#[
+{
+    customerId: attributes.uriParams.customerId
+}
+]
+                    ]]></db:input-parameters>
+
+                </db:select>
+					<logger
+                        level="INFO"
+                        message="Orders Found : #[sizeOf(payload)]"/>
+
+                <ee:transform>
+                    <ee:message>
+                        <ee:set-payload><![CDATA[
+%dw 2.0
+output application/json
+---
+payload
+                        ]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+
+                <error-handler>
+
+                    <on-error-continue type="ANY">
+
+                        <ee:transform>
+                            <ee:message>
+                                <ee:set-payload><![CDATA[
+%dw 2.0
+output application/json
+---
+{
+    success: false,
+    source: "MySQL",
+    error: error.description
+}
+                                ]]></ee:set-payload>
+                            </ee:message>
+                        </ee:transform>
+
+                    </on-error-continue>
+
+                </error-handler>
+
+            </try>
+
+        </route>
+
+        <route>
+
+            <try>
+
+                <snowflake:select
+                        config-ref="Snowflake_Config"
+                        doc:name="Get Analytics">
+
+                    <snowflake:sql><![CDATA[
+SELECT *
+FROM CUSTOMER_ANALYTICS
+WHERE CUSTOMER_ID = :customerId
+                    ]]></snowflake:sql>
+
+                    <snowflake:input-parameters><![CDATA[
+#[
+{
+    customerId: attributes.uriParams.customerId
+}
+]
+                    ]]></snowflake:input-parameters>
+
+                </snowflake:select>
+					<logger
+                        level="INFO"
+                        message="Analytics Records : #[sizeOf(payload)]"/>
+
+                <ee:transform>
+                    <ee:message>
+                        <ee:set-payload><![CDATA[
+%dw 2.0
+output application/json
+---
+payload
+                        ]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+
+                <error-handler>
+
+                    <on-error-continue type="ANY">
+
+                        <ee:transform>
+                            <ee:message>
+                                <ee:set-payload><![CDATA[
+%dw 2.0
+output application/json
+---
+{
+    success: false,
+    source: "Snowflake",
+    error: error.description
+}
+                                ]]></ee:set-payload>
+                            </ee:message>
+                        </ee:transform>
+
+                    </on-error-continue>
+
+                </error-handler>
+
+            </try>
+
+        </route>
+
+    </scatter-gather>
+
+    <ee:transform doc:name="Aggregate Response">
+
+        <ee:message>
+
+            <ee:set-payload><![CDATA[
+%dw 2.0
+output application/json
+---
+{
+    customer:
+        if (payload[0].success == false)
+            payload[0]
+        else
+            payload[0][0] default {},
+
+    orders:
+        if (payload[1].success == false)
+            payload[1]
+        else
+            payload[1],
+
+    analytics:
+        if (payload[2].success == false)
+            payload[2]
+        else
+            payload[2][0] default {}
+}
+            ]]></ee:set-payload>
+
+        </ee:message>
+
+    </ee:transform>
+
+    <logger
+            level="INFO"
+            message="#[write(payload,'application/json')]"/>
+            <error-handler>
+
+    <on-error-continue
+            type="ANY"
+            logException="true">
+
+        <set-variable variableName="httpStatus" value="500"/>
+
+        <ee:transform doc:name="Internal Error">
+            <ee:message>
+                <ee:set-payload><![CDATA[
+%dw 2.0
+output application/json
+---
+{
+    success: false,
+    status: 500,
+    message: "Unexpected error occurred while aggregating customer information.",
+    error: error.description
+}
+                ]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+    </on-error-continue>
+
+</error-handler>
+
+</flow>
+
+</mule>
